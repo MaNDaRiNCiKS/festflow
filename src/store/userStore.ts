@@ -16,14 +16,14 @@ interface UserState {
 
 const DEFAULT_USER: User = {
   id: "u-1",
-  name: "Олена Шевченко",
-  email: "olena.shevchenko@example.com",
-  phone: "+380 67 123 4567",
-  city: "Київ",
+  name: "Юліан Гудан",
+  email: "user@example.com",
+  phone: "+380 99 99 9991",
+  city: "Чернівці",
   joinedAt: "2024-03-15",
-  bio: "Меломанка, відвідала більше 30 фестивалів. Люблю інді та електроніку.",
+  bio: "Меломан, відвідав більше 30 фестивалів. Люблю інді та електроніку.",
   avatar:
-    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80",
+    "https://img.magnific.com/premium-vector/male-face-avatar-icon-set-flat-design-social-media-profiles_1281173-3806.jpg?semt=ais_hybrid&w=740&q=80",
 };
 
 const SAMPLE_BOOKINGS: Booking[] = [

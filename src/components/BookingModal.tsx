@@ -276,7 +276,7 @@ export function BookingModal({ festival, open, onOpenChange }: BookingModalProps
                     id="name"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Олена Шевченко"
+                    placeholder="Юліан Гудан"
                     className={cn('mt-1.5', errors.name && 'border-red-500')}
                   />
                   {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
