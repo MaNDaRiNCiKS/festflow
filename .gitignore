@@ -37,3 +37,9 @@ yarn-error.log*
 
 # OS
 Thumbs.db
+# Convex / local env
+.env.local
+.env*.local
+/dist
+/test-results
+/playwright-report

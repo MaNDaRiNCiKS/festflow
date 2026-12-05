@@ -1,61 +1,51 @@
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
+import { Link, type LinkProps } from "react-router-dom";
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
+import { cn, withBase } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 active:scale-[0.98]",
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium outline-none transition-[background-color,color,border-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:pointer-events-none data-[disabled]:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-brand-500 text-white hover:bg-brand-600 shadow-sm hover:shadow-lg hover:shadow-brand-500/25",
-        destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline:
-          "border border-border bg-background hover:bg-accent hover:text-accent-foreground hover:border-brand-500/40",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-brand-500 underline-offset-4 hover:underline",
-        glass:
-          "glass text-foreground hover:bg-white/20 dark:hover:bg-white/10 shadow-lg",
-        brand:
-          "bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:from-brand-400 hover:to-brand-500",
+          "bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground data-[disabled]:bg-muted data-[disabled]:text-muted-foreground",
+        contrast: "bg-foreground text-background hover:bg-foreground/85 disabled:opacity-40",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/70 disabled:opacity-50",
+        outline: "border border-input bg-transparent hover:border-foreground/30 hover:bg-accent disabled:opacity-50",
+        ghost: "hover:bg-accent disabled:opacity-50",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50",
+        link: "h-auto rounded-none px-0 text-foreground underline-offset-4 hover:underline active:scale-100",
       },
       size: {
-        default: "h-10 px-5 py-2",
-        sm: "h-9 rounded-md px-3.5",
-        lg: "h-12 rounded-lg px-7 text-base",
-        xl: "h-14 rounded-xl px-9 text-base",
-        icon: "h-10 w-10",
+        sm: "h-9 px-3.5 text-sm [&_svg]:size-4",
+        default: "h-11 px-5 text-sm [&_svg]:size-4",
+        lg: "h-12 px-6 text-base [&_svg]:size-5",
+        icon: "size-11 [&_svg]:size-[1.125rem]",
+        "icon-sm": "size-9 [&_svg]:size-4",
       },
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
+    defaultVariants: { variant: "default", size: "default" },
   }
 );
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
-}
+type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
-    );
-  }
+// forwardRef: Base UI triggers (Menu, Popover, Dialog) render through Button and need its ref for positioning and focus.
+const Button = React.forwardRef<HTMLButtonElement, ButtonPrimitive.Props & ButtonVariantProps>(
+  ({ className, variant, size, ...props }, ref) => (
+    <ButtonPrimitive ref={ref} className={withBase(buttonVariants({ variant, size }), className)} {...props} />
+  )
 );
 Button.displayName = "Button";
 
-export { Button, buttonVariants };
+/** Navigation that looks like a button. Links keep link semantics instead of being rendered through Button. */
+const ButtonLink = React.forwardRef<HTMLAnchorElement, LinkProps & ButtonVariantProps>(
+  ({ className, variant, size, ...props }, ref) => (
+    <Link ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+  )
+);
+ButtonLink.displayName = "ButtonLink";
+
+export { Button, ButtonLink, buttonVariants };

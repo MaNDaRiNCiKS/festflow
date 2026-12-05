@@ -1,17 +1,17 @@
 import { Toaster as SonnerToaster } from "sonner";
-import { useThemeStore } from "@/store/themeStore";
+import { useTheme } from "@/components/theme-provider";
 
 export function Toaster() {
-  const theme = useThemeStore((s) => s.theme);
+  const { resolvedTheme: theme } = useTheme();
   return (
     <SonnerToaster
-      position="top-right"
+      position="top-center"
       theme={theme}
       richColors
       closeButton
       toastOptions={{
         style: {
-          fontFamily: "Inter, system-ui, sans-serif",
+          fontFamily: '"Golos Text", system-ui, sans-serif',
         },
       }}
     />

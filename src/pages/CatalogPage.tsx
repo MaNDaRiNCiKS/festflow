@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Search, SlidersHorizontal, LayoutGrid } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FestivalCard, FestivalCardSkeleton } from '@/components/FestivalCard';
-import { FiltersPanel } from '@/components/FiltersPanel';
-import { EmptyState } from '@/components/EmptyState';
-import { api } from '@/api/festivals';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { FestivalGrid } from '@/features/festivals/FestivalGrid';
+import { FiltersPanel } from '@/features/festivals/FiltersPanel';
+import { filterFestivals, useFestivals } from '@/lib/festivals';
 import { useFiltersStore } from '@/store/filtersStore';
 import { useDebounce } from '@/hooks/useDebounce';
-import type { Festival, SortOrder } from '@/types';
+import { plural } from '@/lib/utils';
+import type { Genre, SortOrder } from '@/types';
 
 const SORT_OPTIONS: { value: SortOrder; label: string }[] = [
   { value: 'popular', label: 'Найпопулярніші' },
@@ -26,15 +27,23 @@ const SORT_OPTIONS: { value: SortOrder; label: string }[] = [
 export default function CatalogPage() {
   const filters = useFiltersStore();
   const debouncedSearch = useDebounce(filters.search, 300);
+  const all = useFestivals();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [params] = useSearchParams();
+  const { setSearch } = filters;
 
-  const [festivals, setFestivals] = useState<Festival[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-
+  // Search and genre links arrive as ?q= and ?genre=
   useEffect(() => {
-    setLoading(true);
-    api
-      .getFestivals({
+    const q = params.get('q');
+    if (q) setSearch(q);
+    const genre = params.get('genre');
+    if (genre) useFiltersStore.setState({ genres: [genre as Genre] });
+  }, [params, setSearch]);
+
+  const festivals = useMemo(
+    () =>
+      all &&
+      filterFestivals(all, {
         search: debouncedSearch,
         city: filters.city,
         genres: filters.genres,
@@ -42,134 +51,92 @@ export default function CatalogPage() {
         dateFrom: filters.dateFrom,
         dateTo: filters.dateTo,
         sort: filters.sort,
-      })
-      .then((data) => {
-        setFestivals(data);
-        setLoading(false);
-      });
-  }, [
-    debouncedSearch,
-    filters.city,
-    filters.genres,
-    filters.priceRange,
-    filters.dateFrom,
-    filters.dateTo,
-    filters.sort,
-  ]);
+      }),
+    [all, debouncedSearch, filters.city, filters.genres, filters.priceRange, filters.dateFrom, filters.dateTo, filters.sort]
+  );
 
-  const activeFiltersCount =
+  const activeFilters =
     (filters.city !== 'all' ? 1 : 0) +
     filters.genres.length +
     (filters.priceRange[0] !== 0 || filters.priceRange[1] !== 10000 ? 1 : 0) +
     (filters.dateFrom ? 1 : 0) +
     (filters.dateTo ? 1 : 0);
+  const countLabel = festivals ? plural(festivals.length, 'подію', 'події', 'подій') : '';
 
   return (
-    <div className="pt-28 pb-20">
-      <div className="container">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-10"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-brand-500/30 bg-brand-500/5 text-brand-500 text-xs font-mono uppercase tracking-wider mb-4">
-            <LayoutGrid className="w-3.5 h-3.5" />
-            Каталог
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
-            Знайди свій <span className="italic font-light text-brand-500">фестиваль</span>
-          </h1>
-          <p className="mt-3 text-muted-foreground max-w-xl text-base sm:text-lg">
-            {festivals && !loading
-              ? `Знайдено ${festivals.length} ${festivals.length === 1 ? 'подію' : festivals.length < 5 ? 'події' : 'подій'} за твоїми критеріями.`
-              : 'Шукаємо найкращі події для тебе...'}
-          </p>
-        </motion.div>
+    <div className="container pt-6 sm:pt-10">
+      <PageHeader eyebrow="Каталог" title="Знайди свій фестиваль">
+        <p aria-live="polite">{festivals ? `Знайдено ${countLabel}` : 'Шукаємо найкращі події…'}</p>
+      </PageHeader>
 
-        {/* Search & sort bar */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-8 sticky top-20 z-30 py-3 -mx-4 px-4 sm:mx-0 sm:px-0 bg-background/80 backdrop-blur-md">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              value={filters.search}
-              onChange={(e) => filters.setSearch(e.target.value)}
-              placeholder="Пошук за назвою, артистом або містом..."
-              className="pl-11 h-12 text-base"
-            />
-          </div>
-          <div className="flex gap-3">
-            <Select value={filters.sort} onValueChange={(v) => filters.setSort(v as SortOrder)}>
-              <SelectTrigger className="w-full sm:w-[220px] h-12">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SORT_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-12 lg:hidden relative"
-              onClick={() => setMobileFiltersOpen(true)}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span className="ml-2">Фільтри</span>
-              {activeFiltersCount > 0 && (
-                <Badge className="ml-2 h-5 min-w-5 px-1.5 bg-brand-500 text-white border-0">
-                  {activeFiltersCount}
-                </Badge>
-              )}
-            </Button>
-          </div>
+      {/* Sticky toolbar: sits under the phone header, at the top on desktop. */}
+      <div className="sticky top-16 z-30 -mx-4 mb-6 flex flex-col gap-2 bg-background/95 px-4 py-3 backdrop-blur-md sm:flex-row sm:gap-3 lg:top-0 lg:mx-0 lg:px-0">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Пошук фестивалів"
+            value={filters.search}
+            onChange={(e) => filters.setSearch(e.target.value)}
+            placeholder="Назва, артист або місто"
+            className="rounded-full pl-11"
+          />
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[280px,1fr] gap-8 xl:gap-10">
-          {/* Desktop filters sidebar */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-32 p-6 rounded-2xl border border-border bg-card/40">
-              <FiltersPanel />
-            </div>
-          </aside>
-
-          {/* Festivals grid */}
-          <div className="min-w-0">
-            {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <FestivalCardSkeleton key={i} />
-                ))}
-              </div>
-            ) : festivals && festivals.length === 0 ? (
-              <EmptyState
-                title="Нічого не знайдено"
-                description="Спробуй змінити фільтри або скинути їх — ми обов'язково знайдемо щось для тебе."
-                actionLabel="Скинути фільтри"
-                onAction={() => filters.reset()}
-              />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {festivals?.map((f, i) => (
-                  <FestivalCard key={f.id} festival={f} delay={i * 0.05} />
-                ))}
-              </div>
+        <div className="flex gap-2 sm:gap-3">
+          <Select items={SORT_OPTIONS} value={filters.sort} onValueChange={(v) => v && filters.setSort(v as SortOrder)}>
+            <SelectTrigger aria-label="Сортування" className="flex-1 rounded-full sm:w-56 sm:flex-none">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" className="xl:hidden" onClick={() => setSheetOpen(true)}>
+            <SlidersHorizontal />
+            Фільтри
+            {activeFilters > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                {activeFilters}
+              </span>
             )}
-          </div>
+          </Button>
         </div>
       </div>
 
-      {/* Mobile filters dialog */}
-      <Dialog open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+      <div className="grid gap-8 xl:grid-cols-[300px_minmax(0,1fr)]">
+        <aside className="hidden xl:block">
+          <div className="sticky top-24 rounded-3xl border bg-card p-6">
+            <FiltersPanel />
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          {festivals && festivals.length === 0 ? (
+            <EmptyState
+              title="Нічого не знайдено"
+              description="Спробуй змінити фільтри або скинути їх — ми обов'язково знайдемо щось для тебе."
+              actionLabel="Скинути фільтри"
+              onAction={() => filters.reset()}
+            />
+          ) : (
+            <FestivalGrid festivals={festivals} />
+          )}
+        </div>
+      </div>
+
+      <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Фільтри</DialogTitle>
           </DialogHeader>
-          <FiltersPanel onClose={() => setMobileFiltersOpen(false)} />
+          <FiltersPanel />
+          <Button size="lg" className="w-full shrink-0" onClick={() => setSheetOpen(false)}>
+            Показати {countLabel}
+          </Button>
         </DialogContent>
       </Dialog>
     </div>
