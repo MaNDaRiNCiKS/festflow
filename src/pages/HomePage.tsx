@@ -1,17 +1,19 @@
-import { Hero } from '@/components/Hero';
-import { TrendingSection } from '@/components/TrendingSection';
-import { Categories } from '@/components/Categories';
-import { UpcomingSection } from '@/components/UpcomingSection';
-import { CTASection } from '@/components/CTASection';
+import { HeroBento } from '@/features/home/HeroBento';
+import { ArtistsMarquee } from '@/features/home/ArtistsMarquee';
+import { TrendingSection } from '@/features/home/TrendingSection';
+import { GenresSection } from '@/features/home/GenresSection';
+import { UpcomingSection } from '@/features/home/UpcomingSection';
+import { HowItWorks } from '@/features/home/HowItWorks';
 
 export default function HomePage() {
   return (
     <>
-      <Hero />
+      <HeroBento />
+      <ArtistsMarquee />
       <TrendingSection />
-      <Categories />
+      <GenresSection />
       <UpcomingSection />
-      <CTASection />
+      <HowItWorks />
     </>
   );
 }

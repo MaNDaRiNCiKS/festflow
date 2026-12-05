@@ -1,46 +1,48 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
+import { AppShell } from '@/components/layout/AppShell';
 import { Toaster } from '@/components/ui/toaster';
+import { RouteError } from '@/components/shared/RouteError';
 import HomePage from '@/pages/HomePage';
 import CatalogPage from '@/pages/CatalogPage';
 import FestivalDetailPage from '@/pages/FestivalDetailPage';
 import ProfilePage from '@/pages/ProfilePage';
 import NotFoundPage from '@/pages/NotFoundPage';
-import { useThemeStore } from '@/store/themeStore';
+import InfoPage from '@/pages/InfoPage';
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname]);
-  return null;
-}
+// Charts + QR scanner are heavy and only organizers need them.
+const AdminPage = lazy(() => import('@/pages/AdminPage'));
 
-export default function App() {
-  const { theme } = useThemeStore();
-
-  // Ensure theme class applied on mount
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
-
+function RootLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <ScrollToTop />
-      <Navbar />
-      <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/festival/:slug" element={<FestivalDetailPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </main>
-      <Footer />
+    // Honour the OS "reduce motion" setting for every framer-motion animation.
+    <MotionConfig reducedMotion="user">
+      <AppShell>
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
+      </AppShell>
       <Toaster />
-    </div>
+      {/* New pages open at the top; Back/Forward restore where the user was. */}
+      <ScrollRestoration />
+    </MotionConfig>
   );
 }
+
+// Data router: needed for ScrollRestoration and useBlocker (the booking leave guard).
+export const router = createBrowserRouter([
+  {
+    element: <RootLayout />,
+    errorElement: <RouteError />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/catalog', element: <CatalogPage /> },
+      { path: '/festival/:slug', element: <FestivalDetailPage /> },
+      { path: '/profile', element: <ProfilePage /> },
+      { path: '/admin', element: <AdminPage /> },
+      { path: '/info/:slug', element: <InfoPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);
